@@ -1,0 +1,12 @@
+{
+  "appId": "com.horas.medcalc",
+  "appName": "Horas",
+  "webDir": "www",
+  "backgroundColor": "#f3efe5",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

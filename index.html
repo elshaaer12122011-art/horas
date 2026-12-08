@@ -1,0 +1,1286 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Horas Medication Calculator</title>
+<meta name="theme-color" content="#f3efe5">
+<meta name="format-detection" content="telephone=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one narrow phone-first column on the hospital's gold palette.
+   Gold marks the three things a nurse acts on: the chosen frequency, the first dose and the rule under the title.
+   The matching slide wording sits under the timeline so every result can be checked against the slide. */
+:root {
+  --bg: #f3efe5;
+  --surface: #fffdf8;
+  --ink: #261e10;
+  --muted: #6b5f48;
+  --line: #ddd3bc;
+  --gold: #c29a45;
+  --accent: #8a6420;
+  --accent-ink: #ffffff;
+  --sel: #f7edd2;
+  --now: #f6e7c0;
+  --warn-bg: #fdecc8;
+  --warn-ink: #5c3f00;
+  --bad: #b3261e;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14110a;
+    --surface: #1e1a10;
+    --ink: #f3ecdb;
+    --muted: #b5a98f;
+    --line: #3b3321;
+    --gold: #b8913f;
+    --accent: #dcb460;
+    --accent-ink: #241a04;
+    --sel: #2e2713;
+    --now: #3a2f12;
+    --warn-bg: #3a2f10;
+    --warn-ink: #f2d58a;
+  --bad: #ff9a8f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14110a;
+  --surface: #1e1a10;
+  --ink: #f3ecdb;
+  --muted: #b5a98f;
+  --line: #3b3321;
+  --gold: #b8913f;
+  --accent: #dcb460;
+  --accent-ink: #241a04;
+  --sel: #2e2713;
+  --now: #3a2f12;
+  --warn-bg: #3a2f10;
+  --warn-ink: #f2d58a;
+  --bad: #ff9a8f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-body);
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 640px; margin: 0 auto; display: grid; gap: 18px; }
+.top { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 2px solid var(--gold); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-name { font: 700 1.5rem/1 var(--font-body); letter-spacing: .01em; color: var(--accent); }
+.logo { display: block; height: 34px; width: auto; max-width: 100%; justify-self: start; }
+h1 { font: 600 2rem/1.1 var(--font-body); letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+h2 { font: 600 1.375rem/1.2 var(--font-body); margin: 0; text-wrap: balance; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 16px; min-width: 0; display: grid; gap: 22px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 12px; font: 600 1.375rem/1.2 var(--font-body); }
+.sec-note { margin-left: 8px; font: 500 .75rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.opt { position: relative; display: grid; gap: 2px; align-content: start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; min-width: 0; }
+.opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.opt-name { font-weight: 600; }
+.opt-sub { color: var(--muted); font-size: .8125rem; }
+.opt-std { font: 500 .75rem var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.opt:hover { border-color: var(--accent); }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.opt:has(input:checked) .opt-sub, .opt:has(input:checked) .opt-std { color: var(--accent-ink); opacity: .85; }
+.opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.when { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-bottom: 14px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.fl { font-size: .875rem; font-weight: 500; color: var(--muted); }
+select {
+  min-height: 56px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: 500 1.625rem var(--font-mono);
+}
+.date-pair select { min-height: 52px; font: 500 1.0625rem var(--font-body); }
+.date-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.date-pair .date-year { width: 6rem; font-size: 1.0625rem; }
+#tm { width: 9.5rem; min-height: 56px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 1.75rem var(--font-mono); letter-spacing: .04em; text-align: center; }
+#tm::placeholder { color: var(--muted); opacity: .6; }
+.field-hint { font-size: .8125rem; color: var(--muted); }
+.field.bad #tm { border-color: var(--bad); }
+.field.bad .field-hint { color: var(--bad); }
+.slide-cell:empty { display: none; }
+select:focus-visible, #tm:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { min-height: 48px; padding: 0 18px; border: 1px solid var(--accent); border-radius: 10px; background: transparent; color: var(--accent); font: 600 .9375rem var(--font-body); cursor: pointer; }
+.btn:hover { background: var(--sel); }
+.btn-small { min-height: 36px; padding: 0 12px; font-size: .8125rem; }
+
+.result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+.result-head > div { min-width: 0; display: grid; gap: 2px; }
+.summary { margin: 0; font-size: .875rem; color: var(--muted); }
+.timeline { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.dose { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); }
+.dose:first-child { border-top: 0; }
+.dose.first { background: var(--now); padding-block: 18px; }
+.dose-time { font: 600 2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.dose.first .dose-time { font-size: 2.5rem; }
+.dose-info { display: grid; gap: 1px; min-width: 0; }
+.dose-lab { font: 600 .75rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.dose-day { font-weight: 500; }
+.dose-gap { font-size: .8125rem; color: var(--muted); }
+.flags { display: grid; gap: 8px; }
+.flags:empty { display: none; }
+.flag { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: .875rem; }
+.slide { display: grid; gap: 6px; font-size: .8125rem; color: var(--muted); }
+.slide-cell { margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; font: 500 .8125rem/1.5 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+footer { font-size: .75rem; color: var(--muted); max-width: 65ch; }
+@media (max-width: 420px) {
+  .dose { grid-template-columns: 1fr; }
+  .dose-time { font-size: 2.25rem; }
+  .dose.first .dose-time { font-size: 2.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opt, .btn { transition: border-color .12s, background-color .12s; }
+}
+
+/* Tabs */
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tab { min-height: 48px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: 600 .9375rem/1.2 var(--font-body); cursor: pointer; }
+.tab:hover { background: var(--sel); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabpanel { display: grid; gap: 18px; }
+
+/* Shared inputs */
+.num { width: 8.5rem; min-height: 52px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 1.375rem var(--font-mono); }
+.num::placeholder { color: var(--muted); opacity: .6; font-weight: 500; }
+.num:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select.usel { min-height: 52px; font: 500 1rem var(--font-body); }
+.inrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label { position: relative; display: grid; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: .875rem; font-weight: 500; min-height: 44px; align-content: center; }
+.seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.seg label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Course length */
+.course { display: grid; gap: 10px; }
+.course[hidden] { display: none; }
+.last { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 16px; border: 2px solid var(--gold); border-radius: 10px; background: var(--now); }
+.last .dose-time { font-size: 2.5rem; }
+.course details { border: 1px solid var(--line); border-radius: 10px; }
+.course summary { padding: 12px 16px; cursor: pointer; font-weight: 600; font-size: .9375rem; }
+.course-list { list-style: none; margin: 0; padding: 0 0 6px; }
+.course-list li { display: grid; grid-template-columns: 3rem 1fr auto; gap: 10px; padding: 7px 16px; border-top: 1px solid var(--line); font-size: .875rem; align-items: baseline; }
+.course-list li.daystart { border-top: 2px solid var(--line); }
+.course-list .n { font: 500 .8125rem var(--font-mono); color: var(--muted); }
+.course-list .t { font: 600 1rem var(--font-mono); }
+.course-list li.lastrow { background: var(--now); }
+
+/* Infusion */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 20px; }
+.rate { display: grid; gap: 2px; padding: 18px 16px; border: 2px solid var(--gold); border-radius: 10px; background: var(--now); }
+.rate-num { font: 600 3rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+.rate-num { overflow-wrap: anywhere; }
+.rate-num small { font-size: 1.25rem; font-weight: 500; margin-left: 6px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: .9375rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--font-mono); font-weight: 500; overflow-wrap: anywhere; }
+.calc { margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; font: 500 .8125rem/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.flag.bad-flag { background: #fbe1de; color: #7a1610; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .flag.bad-flag { background: #3d1714; color: #ffb4ab; } }
+:root[data-theme="dark"] .flag.bad-flag { background: #3d1714; color: #ffb4ab; }
+.sub-h { font: 600 1.0625rem var(--font-body); margin: 0; }
+@media (max-width: 420px) {
+  .last { grid-template-columns: 1fr; }
+  .rate-num { font-size: 2.5rem; }
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand" aria-label="Horas"><svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><rect width="64" height="64" rx="14" fill="var(--accent)"/><g transform="rotate(-40 32 32)"><rect x="12" y="22" width="40" height="20" rx="10" fill="#fffdf8"/><path d="M32 22h10a10 10 0 0 1 0 20H32z" fill="#f7edd2"/></g></svg><span class="brand-name">Horas</span></div>
+    <h1>Medication Calculator</h1>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Calculator">
+    <button type="button" class="tab" role="tab" id="tab-btn-slider" aria-controls="tab-slider" aria-selected="true">Medication Frequency Slider</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-infusion" aria-controls="tab-infusion" aria-selected="false" tabindex="-1">Weight-Based Infusion Calculation</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-fluid" aria-controls="tab-fluid" aria-selected="false" tabindex="-1">IV Fluid Calculation</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-dose" aria-controls="tab-dose" aria-selected="false" tabindex="-1">Tablet / Syrup Calculation</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-paed" aria-controls="tab-paed" aria-selected="false" tabindex="-1">Pediatric Doses</button>
+    <button type="button" class="tab" role="tab" id="tab-btn-exp" aria-controls="tab-exp" aria-selected="false" tabindex="-1">Expiry Date (Creams and Solutions)</button>
+  </nav>
+
+  <div class="tabpanel" id="tab-slider" role="tabpanel" aria-labelledby="tab-btn-slider">
+  <section class="panel" aria-label="Inputs">
+    <fieldset>
+      <legend>Frequency</legend>
+      <div class="opts" id="opts"></div>
+    </fieldset>
+    <fieldset>
+      <legend>First dose <span class="sec-note">24-hour clock</span></legend>
+      <div class="when">
+        <div class="field">
+          <span class="fl" id="dl">Date</span>
+          <div class="date-pair" role="group" aria-labelledby="dl">
+            <select id="dd" aria-label="Day"></select>
+            <select id="dm" aria-label="Month"></select>
+            <select id="dy" aria-label="Year"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl" for="tm">Time</label>
+          <input type="text" id="tm" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-describedby="tmhint">
+          <span class="field-hint" id="tmhint">24-hour time, for example 18:30</span>
+        </div>
+      </div>
+      <button type="button" class="btn" id="now">Use current time</button>
+    </fieldset>
+    <fieldset>
+      <legend>Course length <span class="sec-note">optional</span></legend>
+      <div class="when">
+        <div class="field">
+          <label class="fl" for="days">Days</label>
+          <input type="text" class="num" id="days" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="e.g. 7">
+        </div>
+        <div class="field">
+          <span class="fl">How it is counted</span>
+          <span class="field-hint" style="max-width:22rem">Hospital policy: total doses = days × doses a day (BID for 7 days = 14 doses), counted from the 1st dose.</span>
+        </div>
+      </div>
+      <div class="chips" aria-label="Quick course lengths">
+        <button type="button" class="btn btn-small" data-days="3">3 days</button>
+        <button type="button" class="btn btn-small" data-days="5">5 days</button>
+        <button type="button" class="btn btn-small" data-days="7">7 days</button>
+        <button type="button" class="btn btn-small" data-days="10">10 days</button>
+        <button type="button" class="btn btn-small" data-days="14">14 days</button>
+        <button type="button" class="btn btn-small" data-days="">Clear</button>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="panel" aria-labelledby="rh" aria-live="polite">
+    <div class="result-head">
+      <div>
+        <h2 id="rh">Next doses</h2>
+        <p class="summary" id="summary"></p>
+      </div>
+      <button type="button" class="btn btn-small" id="copy">Copy schedule</button>
+    </div>
+    <ol class="timeline" id="doses"></ol>
+    <div class="flags" id="flags"></div>
+    <div class="slide">
+      <span id="slide-col"></span>
+      <p class="slide-cell" id="slide-text"></p>
+    </div>
+    <div class="course" id="course" hidden>
+      <h3 class="sub-h">Course end</h3>
+      <p class="summary" id="course-sum"></p>
+      <div class="last">
+        <div class="dose-time" id="last-time"></div>
+        <div class="dose-info">
+          <div class="dose-lab">Last dose</div>
+          <div class="dose-day" id="last-day"></div>
+          <div class="dose-gap" id="last-note"></div>
+        </div>
+      </div>
+      <div class="flags" id="course-flags"></div>
+      <details>
+        <summary id="course-toggle">Show every dose</summary>
+        <ol class="course-list" id="course-list"></ol>
+      </details>
+    </div>
+  </section>
+
+  <footer>Follows the hospital Medication Slider (AMS.AHJ.PH 021 F 01). After the slide's own doses, the course continues on the standard times shown for each frequency. If a result looks wrong, check the slide, the doctor's order and the pharmacy.</footer>
+  </div>
+
+  <div class="tabpanel" id="tab-infusion" role="tabpanel" aria-labelledby="tab-btn-infusion" hidden>
+    <section class="panel" aria-label="Infusion inputs">
+      <fieldset>
+        <legend>Doctor's order</legend>
+        <div class="field">
+          <label class="fl" for="i-dose">Ordered dose</label>
+          <div class="inrow">
+            <input type="text" class="num" id="i-dose" inputmode="decimal" autocomplete="off" placeholder="0.1">
+            <select class="usel" id="i-dunit" aria-label="Dose unit"></select>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Dilution <span class="sec-note">what is in the syringe or bag</span></legend>
+        <div class="grid2">
+          <div class="field">
+            <label class="fl" for="i-amt">Drug amount</label>
+            <div class="inrow">
+              <input type="text" class="num" id="i-amt" inputmode="decimal" autocomplete="off" placeholder="4">
+              <select class="usel" id="i-aunit" aria-label="Drug amount unit"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="fl" for="i-vol">Total volume</label>
+            <div class="inrow">
+              <input type="text" class="num" id="i-vol" inputmode="decimal" autocomplete="off" placeholder="50">
+              <span class="fl">ml</span>
+            </div>
+            <span class="field-hint">Final volume after mixing</span>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset id="i-wt-set">
+        <legend>Patient weight</legend>
+        <div class="field">
+          <div class="inrow">
+            <input type="text" class="num" id="i-wt" inputmode="decimal" autocomplete="off" placeholder="70" aria-label="Weight in kg">
+            <span class="fl">kg</span>
+          </div>
+          <span class="field-hint" id="i-wt-hint">Needed for doses per kg. Also used to show per-kg doses when checking a running pump.</span>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="i-clear">Clear all</button>
+    </section>
+
+    <section class="panel" aria-labelledby="ih" aria-live="polite">
+      <h2 id="ih">Infusion rate</h2>
+      <p class="summary" id="i-msg">Enter the dose, the dilution and the weight.</p>
+      <div id="i-out" hidden>
+        <div class="rate">
+          <span class="dose-lab">Set the pump to</span>
+          <div class="rate-num" id="i-rate"></div>
+          <span class="dose-gap" id="i-rate-exact"></span>
+        </div>
+      </div>
+      <dl class="kv" id="i-kv" hidden></dl>
+      <p class="calc" id="i-calc" hidden></p>
+      <div class="flags" id="i-flags"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="rvh" aria-live="polite">
+      <h2 id="rvh">Check a running pump <span class="sec-note">ml/h → dose</span></h2>
+      <p class="summary">Enter the ml/h on the pump to see the dose the patient is getting. It uses the dilution and weight above and the unit chosen under "Ordered dose". You don't need to fill in the ordered dose itself.</p>
+      <div class="field">
+        <label class="fl" for="i-rev">Pump rate</label>
+        <div class="inrow">
+          <input type="text" class="num" id="i-rev" inputmode="decimal" autocomplete="off" placeholder="ml/h">
+          <span class="fl">ml/h</span>
+        </div>
+      </div>
+      <p class="summary" id="i-rev-msg">Enter the drug amount, total volume and pump rate.</p>
+      <div id="i-rev-out" hidden>
+        <div class="rate">
+          <span class="dose-lab">Patient is getting</span>
+          <div class="rate-num" id="i-rev-big"></div>
+          <span class="dose-gap" id="i-rev-cmp"></span>
+        </div>
+      </div>
+      <dl class="kv" id="i-rev-kv" hidden></dl>
+      <div class="flags" id="i-rev-flags"></div>
+    </section>
+
+    <footer>Calculation aid only. Always check the result against the doctor's order and the hospital drug protocol, and have a second nurse double-check high-alert infusions before starting the pump.</footer>
+  </div>
+
+  <!-- IV fluid / drip rate -->
+  <div class="tabpanel" id="tab-fluid" role="tabpanel" aria-labelledby="tab-btn-fluid" hidden>
+    <section class="panel" aria-label="IV fluid inputs">
+      <fieldset>
+        <legend>Fluid order</legend>
+        <div class="grid2">
+          <div class="field">
+            <label class="fl" for="f-vol">Volume</label>
+            <div class="inrow"><input type="text" class="num" id="f-vol" inputmode="decimal" autocomplete="off" placeholder="1000"><span class="fl">ml</span></div>
+          </div>
+          <div class="field">
+            <span class="fl" id="f-ol">Over</span>
+            <div class="inrow" role="group" aria-labelledby="f-ol">
+              <input type="text" class="num" id="f-h" inputmode="numeric" autocomplete="off" placeholder="8" style="width:5.5rem" aria-label="Hours"><span class="fl">h</span>
+              <input type="text" class="num" id="f-m" inputmode="numeric" autocomplete="off" placeholder="0" style="width:5.5rem" aria-label="Minutes"><span class="fl">min</span>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Giving set <span class="sec-note">for gravity drip</span></legend>
+        <div class="seg" role="radiogroup" aria-label="Drop factor">
+          <label><input type="radio" name="fdf" value="20" checked>20 drops/ml (standard set)</label>
+          <label><input type="radio" name="fdf" value="15">15 drops/ml</label>
+          <label><input type="radio" name="fdf" value="10">10 drops/ml (blood set)</label>
+          <label><input type="radio" name="fdf" value="60">60 drops/ml (micro set)</label>
+        </div>
+        <span class="field-hint" style="display:block;margin-top:8px">The drop factor is printed on the giving set packet.</span>
+      </fieldset>
+      <fieldset>
+        <legend>Start time <span class="sec-note">optional</span></legend>
+        <div class="field">
+          <input type="text" class="num" id="f-start" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-label="Start time, 24-hour">
+          <span class="field-hint">24-hour time, to show when the fluid will finish</span>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="f-clear">Clear all</button>
+    </section>
+    <section class="panel" aria-labelledby="fh" aria-live="polite">
+      <h2 id="fh">Rate</h2>
+      <p class="summary" id="f-msg">Enter the volume and the time.</p>
+      <div id="f-out" hidden class="grid2">
+        <div class="rate"><span class="dose-lab">Pump rate</span><div class="rate-num" id="f-rate"></div></div>
+        <div class="rate"><span class="dose-lab">Gravity drip</span><div class="rate-num" id="f-drops"></div><span class="dose-gap" id="f-drops-note"></span></div>
+      </div>
+      <dl class="kv" id="f-kv" hidden></dl>
+      <p class="calc" id="f-calc" hidden></p>
+      <div class="flags" id="f-flags"></div>
+    </section>
+    <footer>Calculation aid only. Check the result against the doctor's order.</footer>
+  </div>
+
+  <!-- Simple dose -->
+  <div class="tabpanel" id="tab-dose" role="tabpanel" aria-labelledby="tab-btn-dose" hidden>
+    <section class="panel" aria-label="Dose inputs">
+      <fieldset>
+        <legend>Doctor's order</legend>
+        <div class="field">
+          <label class="fl" for="d-ord">Ordered dose</label>
+          <div class="inrow">
+            <input type="text" class="num" id="d-ord" inputmode="decimal" autocomplete="off" placeholder="250">
+            <select class="usel" id="d-unit" aria-label="Ordered dose unit"></select>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>What you have <span class="sec-note">stock</span></legend>
+        <div class="seg" role="radiogroup" aria-label="Form" style="margin-bottom:14px">
+          <label><input type="radio" name="dform" value="liquid" checked>Liquid or injection</label>
+          <label><input type="radio" name="dform" value="tab">Tablet or capsule</label>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label class="fl" for="d-str">Strength</label>
+            <div class="inrow">
+              <input type="text" class="num" id="d-str" inputmode="decimal" autocomplete="off" placeholder="500">
+              <select class="usel" id="d-sunit" aria-label="Strength unit"></select>
+            </div>
+          </div>
+          <div class="field" id="d-per-f">
+            <label class="fl" for="d-per">In</label>
+            <div class="inrow"><input type="text" class="num" id="d-per" inputmode="decimal" autocomplete="off" placeholder="5"><span class="fl">ml</span></div>
+          </div>
+          <div class="field" id="d-tab-f" hidden>
+            <span class="fl">In</span>
+            <span class="fl" style="font-size:1.0625rem;color:var(--ink)">1 tablet / capsule</span>
+          </div>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="d-clear">Clear all</button>
+    </section>
+    <section class="panel" aria-labelledby="dh" aria-live="polite">
+      <h2 id="dh">Amount to give</h2>
+      <p class="summary" id="d-msg">Enter the ordered dose and the stock strength.</p>
+      <div id="d-out" hidden><div class="rate"><span class="dose-lab">Give</span><div class="rate-num" id="d-big"></div></div></div>
+      <p class="calc" id="d-calc" hidden></p>
+      <div class="flags" id="d-flags"></div>
+    </section>
+    <footer>Calculation aid only. Check the result against the doctor's order and the drug label.</footer>
+  </div>
+
+  <!-- Paediatric mg/kg -->
+  <div class="tabpanel" id="tab-paed" role="tabpanel" aria-labelledby="tab-btn-paed" hidden>
+    <section class="panel" aria-label="Paediatric dose inputs">
+      <fieldset>
+        <legend>Patient weight</legend>
+        <div class="inrow"><input type="text" class="num" id="p-wt" inputmode="decimal" autocomplete="off" placeholder="12" aria-label="Weight in kg"><span class="fl">kg</span></div>
+      </fieldset>
+      <fieldset>
+        <legend>Doctor's order</legend>
+        <div class="grid2">
+          <div class="field">
+            <label class="fl" for="p-dose">Dose</label>
+            <div class="inrow">
+              <input type="text" class="num" id="p-dose" inputmode="decimal" autocomplete="off" placeholder="15">
+              <select class="usel" id="p-unit" aria-label="Dose unit">
+                <option value="mg">mg/kg</option><option value="mcg">mcg/kg</option><option value="units">units/kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <span class="fl" id="p-bl">The dose is</span>
+            <div class="seg" role="radiogroup" aria-labelledby="p-bl">
+              <label><input type="radio" name="pbasis" value="dose" checked>Per dose</label>
+              <label><input type="radio" name="pbasis" value="day">Per day (divided)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="fl" for="p-freq">Doses a day</label>
+            <select class="usel" id="p-freq">
+              <option value="1">1 (once daily)</option><option value="2">2 (BID, Q12H)</option><option value="3" selected>3 (TID, Q8H)</option>
+              <option value="4">4 (QID, Q6H)</option><option value="6">6 (Q4H)</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Maximum dose <span class="sec-note">optional</span></legend>
+        <div class="grid2">
+          <div class="field">
+            <label class="fl" for="p-maxd">Max single dose</label>
+            <div class="inrow"><input type="text" class="num" id="p-maxd" inputmode="decimal" autocomplete="off"><span class="fl p-u">mg</span></div>
+          </div>
+          <div class="field">
+            <label class="fl" for="p-maxday">Max per day</label>
+            <div class="inrow"><input type="text" class="num" id="p-maxday" inputmode="decimal" autocomplete="off"><span class="fl p-u">mg</span></div>
+          </div>
+        </div>
+        <span class="field-hint" style="display:block;margin-top:8px">From the order, the formulary or the drug protocol.</span>
+      </fieldset>
+      <fieldset>
+        <legend>Stock <span class="sec-note">optional, to get ml</span></legend>
+        <div class="inrow">
+          <input type="text" class="num" id="p-camt" inputmode="decimal" autocomplete="off" placeholder="250" aria-label="Stock amount"><span class="fl p-u">mg</span>
+          <span class="fl">in</span>
+          <input type="text" class="num" id="p-cvol" inputmode="decimal" autocomplete="off" placeholder="5" aria-label="Stock volume in ml"><span class="fl">ml</span>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="p-clear">Clear all</button>
+    </section>
+    <section class="panel" aria-labelledby="ph" aria-live="polite">
+      <h2 id="ph">Dose</h2>
+      <p class="summary" id="p-msg">Enter the weight and the dose.</p>
+      <div id="p-out" hidden class="grid2">
+        <div class="rate" id="p-box"><span class="dose-lab">Each dose</span><div class="rate-num" id="p-big"></div><span class="dose-gap" id="p-big-ml"></span></div>
+      </div>
+      <dl class="kv" id="p-kv" hidden></dl>
+      <p class="calc" id="p-calc" hidden></p>
+      <div class="flags" id="p-flags"></div>
+    </section>
+    <footer>Calculation aid only. Check the dose against the doctor's order and the paediatric formulary. High-alert drugs need an independent double check.</footer>
+  </div>
+
+  <!-- Expiry after opening -->
+  <div class="tabpanel" id="tab-exp" role="tabpanel" aria-labelledby="tab-btn-exp" hidden>
+    <section class="panel" aria-label="Expiry inputs">
+      <fieldset>
+        <legend>Opened on <span class="sec-note">24-hour clock</span></legend>
+        <div class="when">
+          <div class="field">
+            <span class="fl" id="x-date-label">Date</span>
+            <div class="date-pair" role="group" aria-labelledby="x-date-label">
+              <select id="x-dd" aria-label="Opening day"></select>
+              <select id="x-dm" aria-label="Opening month"></select>
+              <input type="text" class="num date-year" id="x-dy" inputmode="numeric" maxlength="4" aria-label="Opening year" placeholder="YYYY">
+            </div>
+          </div>
+          <div class="field">
+            <label class="fl" for="x-time">Time</label>
+            <input type="text" class="num" id="x-time" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" style="width:7.5rem">
+          </div>
+        </div>
+        <button type="button" class="btn" id="x-now">Opened now</button>
+      </fieldset>
+      <fieldset>
+        <legend>Use within</legend>
+        <div class="inrow">
+          <input type="text" class="num" id="x-days" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="28" aria-label="Days" style="width:6rem">
+          <span class="fl">days</span>
+        </div>
+        <div class="chips" aria-label="Quick choices">
+          <button type="button" class="btn btn-small" data-xdays="7">7 days</button>
+          <button type="button" class="btn btn-small" data-xdays="10">10 days</button>
+          <button type="button" class="btn btn-small" data-xdays="14">14 days</button>
+          <button type="button" class="btn btn-small" data-xdays="28">28 days</button>
+          <button type="button" class="btn btn-small" data-xdays="30">30 days</button>
+          <button type="button" class="btn btn-small" data-xdays="90">90 days</button>
+        </div>
+      </fieldset>
+    </section>
+    <section class="panel" aria-labelledby="xh" aria-live="polite">
+      <h2 id="xh">Expiry</h2>
+      <p class="summary" id="x-msg">Enter the opening date and time and the number of days.</p>
+      <div id="x-out" hidden>
+        <div class="rate" id="x-box">
+          <span class="dose-lab">Discard after</span>
+          <div class="rate-num" id="x-big" style="font-size:clamp(1.75rem,8vw,2.75rem)"></div>
+          <span class="dose-gap" id="x-left"></span>
+        </div>
+      </div>
+      <p class="calc" id="x-label" hidden></p>
+      <button type="button" class="btn btn-small" id="x-copy" hidden>Copy label text</button>
+    </section>
+    <footer>Expiry = opening date and time + the number of days. Use the in-use period on the product leaflet or the hospital policy. If the manufacturer's expiry date on the pack is earlier, that date applies.</footer>
+  </div>
+</div>
+
+<script>
+/* Times are stored as minutes from midnight of the "slide day".
+   A dose given between 00:00 and 00:59 sits in slide column 24, so it belongs to the
+   previous slide day and "next day" on the slide then means the calendar day of the dose. */
+const T = (d, t) => d * 1440 + Math.floor(t / 100) * 60 + (t % 100);
+const R = (a, b, doses, slide, o) => Object.assign({ a, b, doses: doses.map(x => T(x[0], x[1])), slide }, o || {});
+
+const FREQ = [
+  { id: 'q24', name: 'Once daily', sub: 'Q24 hrs', std: '0800', rows: [
+    R(1, 2,  [[0, 800]], 'Start now, then second dose on standard time'),
+    R(3, 11, [[1, 800]], 'Start now, then 2nd dose 08:00 next day'),
+    R(12, 18, [[1, 800]], 'Start now, then 2nd dose 08:00 hr'),
+    R(19, 24, [[1, 1700], [2, 800]], '1st dose give: now - Time of 2nd dose; next day at 1700. Time of 3rd dose: next day at 0800')
+  ] },
+  { id: 'q24bm', name: 'Daily before meal', sub: 'Q24 hrs, breakfast', std: '0700', rows: [
+    R(1, 6,  [], 'Wait and start at 07:00', { wait: T(0, 700) }),
+    R(7, 7,  [], 'start now'),
+    R(8, 11, [[1, 700]], 'wait and start at 12:00. Next dose next day at 0700', { wait: T(0, 1200) }),
+    R(12, 12, [[1, 700]], 'start now next dose 0700'),
+    R(13, 24, [[1, 1200], [2, 700]], '1st dose given: now (30 minutes before food). Time of 2nd dose; next day at 1200. Time of 3rd dose: next day at 0700')
+  ] },
+  { id: 'bid', name: 'BID', sub: 'Q12 hrs', std: '0900 · 2100', rows: [
+    R(1, 3,   [[0, 1100], [0, 2100]], 'Start now. 2nd dose: 1100 today. 3rd dose: 2100 today.'),
+    R(4, 6,   [[0, 1200], [0, 2100]], 'Start now. 2nd dose: 1200 today. 3rd dose: 2100 today.'),
+    R(7, 12,  [[0, 2100], [1, 900]], 'Start now. 2nd dose: 2100 today. 3rd dose: 0900 next day.'),
+    R(13, 14, [[0, 2300], [1, 900]], 'Start now. 2nd dose: 2300 today. 3rd dose: 0900 next day.'),
+    R(15, 16, [[1, 100], [1, 900]], 'Start now. 2nd dose: 0100 next day. 3rd dose: 0900 next day.'),
+    R(17, 23, [[1, 900], [1, 2100]], 'Start now. 2nd dose: 0900 next day. 3rd dose: 2100 next day.'),
+    R(24, 24, [[1, 900], [1, 2100]], 'Start now. 2nd dose: 0900 today. 3rd dose: 2100 today.')
+  ] },
+  { id: 'tid', name: 'TID', sub: 'Q8 hrs', std: '0600 · 1400 · 2200', rows: [
+    R(1, 2,   [[0, 800], [0, 1400]], 'Start now * 2nd dose 0800, 3rd dose 1400'),
+    R(3, 4,   [[0, 1400]], 'Start now * 2nd dose 14:00'),
+    R(5, 9,   [[0, 1400]], 'Start now * 2nd dose:1400'),
+    R(10, 12, [[0, 1700], [0, 2200]], 'start now then 17:00. 3rd dose 22:00'),
+    R(13, 17, [[0, 2200]], 'start now then 22'),
+    R(18, 19, [[0, 2400], [1, 600]], 'start now *2nd dose: 2400. 3rd dose 06:00'),
+    R(20, 20, [[1, 100], [1, 600]], 'start now *2nd dose: 0100 3rd dose 06:00'),
+    R(21, 24, [[1, 600]], 'Give dose now, *2nd dose 0600 next day')
+  ] },
+  { id: 'tidbm', name: 'TID before meals', sub: 'Before breakfast, lunch, dinner', std: '0700 · 1200 · 1900', rows: [
+    R(1, 2,   [[0, 700]], 'Start now * 2nd dose 0700'),
+    R(3, 4,   [[0, 1200]], 'Start now * 2nd dose:1200'),
+    R(5, 8,   [[0, 1200]], 'Start now * 2nd dose:1200'),
+    R(9, 12,  [[0, 1900]], 'Start now * 2nd dose:1900'),
+    R(13, 15, [[0, 1900]], 'start now then 19:00.'),
+    R(16, 19, [[1, 700]], 'start at 19:00 hr then 07:00.', { wait: T(0, 1900) }),
+    R(20, 24, [], '(Empty on the slide)', { wait: T(1, 700), waitNote: 'No meal dose overnight. First dose next morning at ' })
+  ] },
+  { id: 'qid', name: 'QID', sub: 'Q6 hrs', std: '0600 · 1200 · 1800 · 2400', rows: [
+    R(1, 1,   [[0, 600]], 'start now *2nd dose 0600'),
+    R(2, 3,   [[0, 700], [0, 1200]], 'start now *2nd dose 0700 * 3rd dose 1200'),
+    R(4, 4,   [[0, 800], [0, 1200]], 'start now *2nd dose 0800 * 3rd dose 1200'),
+    R(5, 6,   [[0, 1200]], 'start now *2nd dose 1200'),
+    R(7, 7,   [[0, 1200]], 'start now *2nd dose 1200'),
+    R(8, 9,   [[0, 1400], [0, 1800]], 'start now *2nd dose 1400 *3rd dose 1800'),
+    R(10, 10, [[0, 1400], [0, 1800]], 'start now *2nd dose 1400 *3rd dose 1800'),
+    R(11, 14, [[0, 1800]], 'start now *2nd dose 1800'),
+    R(15, 16, [[0, 2100], [0, 2400]], 'start now *2nd dose 2100 *3rd dose 2400'),
+    R(17, 20, [[0, 2400]], 'start now *2nd dose 2400'),
+    R(21, 22, [[1, 600]], '(Start now, 2nd dose at 6 AM)'),
+    R(23, 23, [[1, 600]], '(Start now, 2nd dose at 6 AM)'),
+    R(24, 24, [], 'start now')
+  ] },
+  { id: 'q4h', name: 'Q4H', sub: 'Every 4 hrs', std: '0400 · 0800 · 1200 · 1600 · 2000 · 2400', rows: [
+    R(1, 2,   [[0, 800]], '1st dose now, 2nd dose 0800'),
+    R(3, 5,   [[0, 800]], '1st dose now, 2nd dose 0800'),
+    R(6, 6,   [[0, 1200], [0, 1600]], '1st dose now, 2nd dose 1200. 3rd 1600'),
+    R(7, 9,   [[0, 1200]], '1st dose now, 2nd dose 1200'),
+    R(10, 10, [[0, 1600]], '1st dose now, 2nd dose 1600.'),
+    R(11, 13, [[0, 1600]], '1st dose now, 2nd dose 1600'),
+    R(14, 14, [[0, 2000], [0, 2400]], '1st dose now, 2nd dose 2000. 3rd 2400'),
+    R(15, 17, [[0, 2000]], '1st dose now, 2nd dose 2000'),
+    R(18, 18, [[0, 2400], [1, 400]], '1st dose now, 2nd dose 2400. 3rd 0400 next day'),
+    R(19, 21, [[0, 2400]], '1st dose now, 2nd dose 2400'),
+    R(22, 22, [[1, 400]], '1st dose now, 2nd dose 0400.'),
+    R(23, 24, [[1, 400]], '1st dose now, 2nd dose 0400')
+  ] }
+];
+
+const STD_T = {
+  q24: [800], q24bm: [700], bid: [900, 2100], tid: [600, 1400, 2200],
+  tidbm: [700, 1200, 1900], qid: [600, 1200, 1800, 2400], q4h: [400, 800, 1200, 1600, 2000, 2400]
+};
+/* Next standard time strictly after `after` (minutes from midnight of slide day 0). Works for any day. */
+function nextStd(id, after) {
+  const d0 = Math.max(0, Math.floor(after / 1440) - 1);
+  for (let d = d0; d < d0 + 4; d++) for (const s of STD_T[id]) { const v = T(d, s); if (v > after) return v; }
+  return after + 1440;
+}
+const isStdTime = (id, dt) => STD_T[id].some(s => (s % 2400) === dt.getHours() * 100 + dt.getMinutes());
+const dayNum = dt => Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 86400000;
+
+/* Whole course: the first dose, the slide's own doses, then standard times.
+   mode 'count'    : stop after days x (standard doses a day) doses.
+   mode 'calendar' : keep every dose whose calendar date is day 1 .. day N, day 1 being the date of the first dose. */
+function course(f, c, days, mode) {
+  const perDay = STD_T[f.id].length;
+  const total = days * perDay;
+  const mins = [c.firstMin].concat(c.row.doses);
+  const startDay = dayNum(c.first);
+  const out = [];
+  let i = 0, last = null;
+  while (out.length < 2000) {
+    const m = i < mins.length ? mins[i] : nextStd(f.id, last);
+    const fromSlide = i < mins.length;
+    i++; last = m;
+    const dt = c.at(m);
+    if (mode === 'count' ? out.length >= total : dayNum(dt) - startDay > days - 1) break;
+    out.push({ dt: dt, slide: fromSlide && i > 1 });
+  }
+  return { doses: out, perDay: perDay, total: total, startDay: startDay };
+}
+
+/* ---------- Weight-based infusion ---------- */
+/* Base units: mass in mcg, units in milliunits. */
+const AMT = { g: { fam: 'mass', f: 1e6 }, mg: { fam: 'mass', f: 1000 }, mcg: { fam: 'mass', f: 1 }, ng: { fam: 'mass', f: 0.001 },
+              units: { fam: 'units', f: 1000 }, milliunits: { fam: 'units', f: 1 } };
+const DOSE_UNITS = [
+  'mcg/kg/min', 'mcg/kg/h', 'mg/kg/min', 'mg/kg/h', 'ng/kg/min',
+  'mcg/min', 'mcg/h', 'mg/min', 'mg/h', 'g/h',
+  'units/kg/h', 'units/kg/min', 'units/h', 'units/min', 'milliunits/min', 'milliunits/kg/min'
+];
+function parseDoseUnit(u) {
+  const p = u.split('/');
+  return { amt: p[0], kg: p.length === 3, per: p[p.length - 1] };
+}
+/* Returns rate in ml/h, plus the pieces for showing the working. */
+function infusion(dose, doseUnit, amount, amountUnit, volume, weight) {
+  const du = parseDoseUnit(doseUnit);
+  const a = AMT[du.amt], b = AMT[amountUnit];
+  if (a.fam !== b.fam) return { error: 'The dose is in ' + du.amt + ' but the drug amount is in ' + amountUnit + '. Use the same kind of unit.' };
+  const perHour = dose * a.f * (du.kg ? weight : 1) * (du.per === 'min' ? 60 : 1); // base units per hour
+  const conc = amount * b.f / volume;                                              // base units per ml
+  return { rate: perHour / conc, perHour: perHour, conc: conc, du: du, fam: a.fam };
+}
+/* Dose delivered at a given ml/h, in the ordered unit. */
+function doseFromRate(rate, doseUnit, amount, amountUnit, volume, weight) {
+  const du = parseDoseUnit(doseUnit);
+  const conc = amount * AMT[amountUnit].f / volume;
+  return rate * conc / AMT[du.amt].f / (du.kg ? weight : 1) / (du.per === 'min' ? 60 : 1);
+}
+
+/* ---------- IV fluid, simple dose, paediatric ---------- */
+const MASSF = { g: 1e6, mg: 1000, mcg: 1 };
+function convertUnit(v, from, to) {
+  if (from === to) return v;
+  if (MASSF[from] && MASSF[to]) return v * MASSF[from] / MASSF[to];
+  return null;
+}
+function fluidRate(vol, mins, df) { const rate = vol / (mins / 60); return { rate: rate, drops: rate * df / 60 }; }
+function paedDose(wt, dose, basis, freq) {
+  const total = dose * wt;
+  return basis === 'day' ? { perDose: total / freq, perDay: total } : { perDose: total, perDay: total * freq };
+}
+
+function compute(f, dateStr, hh, mm) {
+  const p = dateStr.split('-').map(Number);
+  const y = p[0], mo = p[1] - 1, d = p[2];
+  const col = hh === 0 ? 24 : hh;
+  const ad = hh === 0 ? d - 1 : d;
+  const em = (hh === 0 ? 1440 : hh * 60) + mm;
+  const at = m => new Date(y, mo, ad, 0, m, 0, 0);
+  const row = f.rows.find(r => col >= r.a && col <= r.b);
+  const entered = new Date(y, mo, d, hh, mm, 0, 0);
+  const waits = row.wait != null && row.wait > em;
+  const first = waits ? at(row.wait) : entered;
+  const mins = row.doses.slice();
+  const listed = mins.length;
+  let last = listed ? mins[listed - 1] : (waits ? row.wait : em);
+  while (mins.length < 2) { last = nextStd(f.id, last); mins.push(last); }
+  return { col: col, row: row, entered: entered, first: first, waits: waits, doses: mins.map(at), listed: listed,
+           at: at, firstMin: waits ? row.wait : em };
+}
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const fmtTime = dt => pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+  const fmtDate = dt => dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' ' + dt.getFullYear();
+  const dayKey = dt => Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) / 86400000;
+  const gapText = mins => { const h = Math.floor(mins / 60), m = mins % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : (h ? '' : '0 min')); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  const optsEl = $('opts');
+  FREQ.forEach((f, i) => {
+    const l = el('label', 'opt');
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = 'freq'; r.value = f.id; r.checked = f.id === 'bid';
+    l.append(r, el('span', 'opt-name', f.name), el('span', 'opt-sub', f.sub), el('span', 'opt-std', f.std));
+    optsEl.append(l);
+  });
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const thisYear = new Date().getFullYear();
+  for (const prefix of ['', 'x-']) {
+    for (let d = 1; d <= 31; d++) $(prefix + 'dd').append(new Option(d, d));
+    MONTHS.forEach((name, i) => $(prefix + 'dm').append(new Option(name, i + 1)));
+  }
+  for (let y = thisYear - 1; y <= thisYear + 1; y++) $('dy').append(new Option(y, y));
+  function readDate(prefix = '') {
+    const year = $(prefix + 'dy').value;
+    const y = Number(year), m = Number($(prefix + 'dm').value), d = Number($(prefix + 'dd').value);
+    if (!/^[1-9]\d{3}$/.test(year) || !m || !d || d > new Date(y, m, 0).getDate()) return null;
+    return year + '-' + pad(m) + '-' + pad(d);
+  }
+
+  function parseTime(v) {
+    const m = String(v).trim().match(/^(\d{1,2}):?(\d{2})$/);
+    if (!m) return null;
+    const h = Number(m[1]), mi = Number(m[2]);
+    return h <= 23 && mi <= 59 ? { h: h, m: mi } : null;
+  }
+
+  function setNow() {
+    const n = new Date();
+    $('dd').value = n.getDate();
+    $('dm').value = n.getMonth() + 1;
+    $('dy').value = n.getFullYear();
+    $('tm').value = pad(n.getHours()) + ':' + pad(n.getMinutes());
+  }
+
+  let lastCopy = '';
+  function render() {
+    const id = document.querySelector('input[name="freq"]:checked').value;
+    const f = FREQ.find(x => x.id === id);
+    const dateStr = readDate();
+    const t = parseTime($('tm').value);
+    const tmField = $('tm').closest('.field');
+    if (!dateStr || !t) {
+      const typed = $('tm').value.trim() !== '';
+      tmField.classList.toggle('bad', typed && $('tm').dataset.touched === '1');
+      $('tmhint').textContent = tmField.classList.contains('bad') ? 'Enter the time as HH:MM, from 00:00 to 23:59' : '24-hour time, for example 18:30';
+      $('doses').replaceChildren(); $('flags').replaceChildren();
+      $('summary').textContent = dateStr ? 'Enter the first dose time to see the next doses.' : 'Select a valid first-dose date.';
+      $('course').hidden = true;
+      $('slide-col').textContent = ''; $('slide-text').textContent = '';
+      lastCopy = '';
+      return;
+    }
+    tmField.classList.remove('bad');
+    $('tmhint').textContent = '24-hour time, for example 18:30';
+    const hh = t.h, mm = t.m;
+    const c = compute(f, dateStr, hh, mm);
+    const list = $('doses'), flags = $('flags');
+    list.replaceChildren(); flags.replaceChildren();
+
+    const startHour = pad(c.col % 24);
+    $('summary').textContent = f.name + ' (' + f.sub + ') · standard times ' + f.std;
+    $('slide-col').textContent = 'Slide column ' + c.col + ' (' + startHour + ':00 to ' + startHour + ':59) says:';
+    $('slide-text').textContent = '“' + c.row.slide + '”';
+
+    const lines = [f.name + ' (' + f.sub + ')'];
+    if (c.row.none || c.doses.some((dose, i) => dose <= (i ? c.doses[i - 1] : c.first))) {
+      $('course').hidden = true;
+      flags.append(el('p', 'flag', 'The slide has no instruction for a first dose at this time. Ask the pharmacy before giving.'));
+      lastCopy = lines.concat(['No instruction on the slide for this start time.']).join('\n');
+      return;
+    }
+    if (c.row.flag) flags.append(el('p', 'flag', c.row.flag));
+
+    const rows = [{ lab: '1st dose', dt: c.first, first: true }];
+    c.doses.forEach((dt, i) => rows.push({ lab: (i + 2) + (i === 0 ? 'nd' : 'rd') + ' dose', dt: dt, std: i >= c.listed }));
+    let prev = null;
+    rows.forEach(r => {
+      const li = el('li', 'dose' + (r.first ? ' first' : ''));
+      li.append(el('div', 'dose-time', fmtTime(r.dt)));
+      const info = el('div', 'dose-info');
+      info.append(el('div', 'dose-lab', r.lab));
+      let dayLine, copyDay;
+      if (r.first) {
+        dayLine = (c.waits ? (c.row.waitNote || 'Hold. The slide says wait until ') + fmtTime(c.first) : 'Give now') + ' · ' + fmtDate(r.dt);
+        copyDay = c.waits ? 'wait until' : 'now';
+      } else {
+        const diff = dayKey(r.dt) - dayKey(c.first);
+        const rel = diff === 0 ? 'Same day' : diff === 1 ? 'Next day' : 'In ' + diff + ' days';
+        dayLine = rel + ' · ' + fmtDate(r.dt);
+        copyDay = rel.toLowerCase();
+      }
+      info.append(el('div', 'dose-day', dayLine));
+      const midnight = r.dt.getHours() === 0 && r.dt.getMinutes() === 0 && !r.first;
+      if (midnight) info.append(el('div', 'dose-gap', 'Midnight, written 24:00 on the slide'));
+      if (r.std) info.append(el('div', 'dose-gap', 'Standard time'));
+      if (prev) info.append(el('div', 'dose-gap', gapText(Math.round((r.dt - prev) / 60000)) + ' after the previous dose'));
+      li.append(info);
+      list.append(li);
+      lines.push(r.lab + ': ' + fmtDate(r.dt) + ' ' + fmtTime(r.dt) + ' (' + copyDay + (r.std ? ', standard time' : '') + ')');
+      prev = r.dt;
+    });
+    renderCourse(f, c, lines);
+    lastCopy = lines.join('\n');
+  }
+
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  function readDays() {
+    const v = $('days').value.trim();
+    if (!/^\d{1,2}$/.test(v)) return null;
+    const n = Number(v);
+    return n >= 1 && n <= 90 ? n : null;
+  }
+  function renderCourse(f, c, lines) {
+    const box = $('course');
+    const days = readDays();
+    if (!days) { box.hidden = true; return; }
+    box.hidden = false;
+    const mode = 'count';
+    const k = course(f, c, days, mode);
+    const n = k.doses.length;
+    const last = k.doses[n - 1].dt;
+    const lastDayNo = dayNum(last) - k.startDay + 1;
+    $('course-sum').textContent = mode === 'count'
+      ? days + ' day' + (days > 1 ? 's' : '') + ' × ' + k.perDay + ' dose' + (k.perDay > 1 ? 's' : '') + ' a day = ' + k.total + ' doses, counted from the 1st dose.'
+      : n + ' doses from day 1 (' + fmtDate(c.first) + ') to day ' + days + '.';
+    $('last-time').textContent = fmtTime(last);
+    $('last-day').textContent = fmtDate(last) + ' · day ' + lastDayNo + ' of the course';
+    const kind = n === 1 ? 'This is the 1st dose' : isStdTime(f.id, last) ? 'Standard time' : 'Time from the slide';
+    $('last-note').textContent = ord(n) + ' of ' + n + ' doses · ' + kind;
+    const cf = $('course-flags'); cf.replaceChildren();
+    if (mode === 'count' && lastDayNo > days) {
+      cf.append(el('p', 'flag', 'Note: the last dose falls on calendar day ' + lastDayNo + ', because the ' + k.total + ' doses are counted from the 1st dose.'));
+    }
+    if (mode === 'count' && lastDayNo < days) {
+      cf.append(el('p', 'flag', 'Note: the slide adds extra doses on day 1, so the ' + k.total + ' doses finish on day ' + lastDayNo + '.'));
+    }
+    const list = $('course-list'); list.replaceChildren();
+    let prevDay = null;
+    k.doses.forEach((d, i) => {
+      const dn = dayNum(d.dt);
+      const li = el('li', (dn !== prevDay ? 'daystart' : '') + (i === n - 1 ? ' lastrow' : ''));
+      li.append(el('span', 'n', '#' + (i + 1)),
+                el('span', '', dn !== prevDay ? 'Day ' + (dn - k.startDay + 1) + ' · ' + fmtDate(d.dt) : ''),
+                el('span', 't', fmtTime(d.dt)));
+      list.append(li);
+      prevDay = dn;
+    });
+    $('course-toggle').textContent = 'Show every dose (' + n + ')';
+    lines.push('', 'Course: ' + days + ' days = ' + k.total + ' doses',
+               'Last dose: ' + fmtDate(last) + ' ' + fmtTime(last) + ' (' + ord(n) + ' of ' + n + ', day ' + lastDayNo + ')');
+  }
+
+  $('tab-slider').addEventListener('change', render);
+  $('days').addEventListener('input', render);
+  document.querySelectorAll('[data-days]').forEach(b => b.addEventListener('click', () => { $('days').value = b.dataset.days; render(); }));
+
+  /* Tabs */
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  function showTab(btn, focus) {
+    tabs.forEach(t => {
+      const on = t === btn;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) btn.focus();
+    try { localStorage.setItem('medcalc-tab', btn.id); } catch (e) {}
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => showTab(t));
+    t.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      }
+    });
+  });
+  try { const s = localStorage.getItem('medcalc-tab'); if (s && $(s)) showTab($(s)); } catch (e) {}
+
+  /* Infusion */
+  DOSE_UNITS.forEach(u => $('i-dunit').append(new Option(u, u)));
+  ['mg', 'mcg', 'g', 'units'].forEach(u => $('i-aunit').append(new Option(u, u)));
+  $('i-aunit').value = 'mg';
+  const num = v => {
+    const s = String(v).trim();
+    // A three-digit comma suffix is ambiguous between a decimal and a thousands separator.
+    if (/^[1-9]\d*,\d{3}$/.test(s)) return null;
+    const value = Number(s.replace(',', '.'));
+    return /^\d*[.,]?\d+$/.test(s) && Number.isFinite(value) ? value : null;
+  };
+  const fmtN = x => {
+    if (!isFinite(x)) return '—';
+    const a = Math.abs(x);
+    const d = a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 2 : a >= 0.1 ? 3 : 4;
+    const rounded = Number(x.toFixed(d));
+    return x !== 0 && rounded === 0 ? x.toPrecision(4) : String(rounded);
+  };
+  const showAmt = (base, fam, suffix) => {
+    if (fam === 'units') return base >= 1000 ? fmtN(base / 1000) + ' units' + suffix : fmtN(base) + ' milliunits' + suffix;
+    if (base >= 1e6) return fmtN(base / 1e6) + ' g' + suffix;
+    if (base >= 1000) return fmtN(base / 1000) + ' mg' + suffix;
+    return fmtN(base) + ' mcg' + suffix;
+  };
+  function renderInf() {
+    const du = $('i-dunit').value, pu = parseDoseUnit(du);
+    const fam = AMT[pu.amt].fam;
+    $('i-wt-hint').textContent = pu.kg ? 'Needed: the dose is per kg.' : 'Optional for this unit. If entered, the pump check also shows per-kg doses.';
+    const dose = num($('i-dose').value), amt = num($('i-amt').value), vol = num($('i-vol').value), wt = num($('i-wt').value);
+    const flags = $('i-flags'); flags.replaceChildren();
+    renderRev();
+    const out = $('i-out'), kv = $('i-kv'), calc = $('i-calc');
+    const missing = [];
+    if (!dose) missing.push('ordered dose');
+    if (!amt) missing.push('drug amount');
+    if (!vol) missing.push('total volume');
+    if (pu.kg && !wt) missing.push('weight');
+    const hide = msg => { $('i-msg').textContent = msg; out.hidden = kv.hidden = calc.hidden = true; };
+    if (missing.length) { hide('Still needed: ' + missing.join(', ') + '.'); return; }
+    const r = infusion(dose, du, amt, $('i-aunit').value, vol, pu.kg ? wt : 1);
+    if (r.error) { hide(r.error); return; }
+    if (![r.rate, r.conc, r.perHour, r.rate * 24].every(v => Number.isFinite(v) && v > 0)) { hide('Result is outside the supported numeric range. Check the inputs.'); return; }
+    $('i-msg').textContent = 'Order: ' + fmtN(dose) + ' ' + du + (pu.kg ? ' for ' + fmtN(wt) + ' kg' : '') + ' · ' + fmtN(amt) + ' ' + $('i-aunit').value + ' in ' + fmtN(vol) + ' ml';
+    out.hidden = kv.hidden = calc.hidden = false;
+    $('i-rate').replaceChildren(document.createTextNode(fmtN(r.rate)), el('small', '', 'ml/h'));
+    $('i-rate-exact').textContent = 'Verify the supported precision and rate on the actual pump.';
+    kv.replaceChildren();
+    const add = (k, v) => kv.append(el('dt', '', k), el('dd', '', v));
+    add('Concentration', showAmt(r.conc, fam, '/ml'));
+    add('Dose per hour', showAmt(r.perHour, fam, '/h'));
+    if (pu.per === 'min') add('Dose per minute', showAmt(r.perHour / 60, fam, '/min'));
+    add('Volume per 24 h', fmtN(r.rate * 24) + ' ml');
+    add('Syringe/bag lasts', r.rate > 0 ? (vol / r.rate >= 1 ? fmtN(vol / r.rate) + ' h' : fmtN(vol / r.rate * 60) + ' min') : '—');
+    const unitBase = fam === 'units' ? (AMT[pu.amt].f === 1 ? 'milliunits' : 'units') : pu.amt;
+    calc.textContent = 'ml/h = ' + fmtN(dose) + ' ' + unitBase + (pu.kg ? ' × ' + fmtN(wt) + ' kg' : '') + (pu.per === 'min' ? ' × 60 min' : '') +
+      ' ÷ ' + fmtN(r.conc / AMT[pu.amt].f) + ' ' + pu.amt + '/ml = ' + fmtN(r.rate) + ' ml/h';
+    if (r.rate < 0.1) flags.append(el('p', 'flag bad-flag', 'The rate is below 0.1 ml/h, which most pumps cannot give. Check the dose and the dilution; a weaker dilution may be needed.'));
+    else if (r.rate < 0.5) flags.append(el('p', 'flag', 'Very low rate. Check that the pump can run accurately at this rate.'));
+    if (r.rate > 500) flags.append(el('p', 'flag bad-flag', 'The rate is over 500 ml/h. Check the units of the dose and of the drug amount.'));
+    if (pu.kg && (wt < 0.4 || wt > 250)) flags.append(el('p', 'flag bad-flag', 'The weight is outside 0.4 to 250 kg. Check that it was entered in kg.'));
+  }
+
+  const EQUIV = {
+    mass: ['mcg/kg/min', 'mcg/kg/h', 'mg/kg/h', 'mcg/min', 'mcg/h', 'mg/h'],
+    units: ['units/kg/h', 'units/h', 'units/min', 'milliunits/min']
+  };
+  function renderRev() {
+    const out = $('i-rev-out'), kv = $('i-rev-kv'), msg = $('i-rev-msg'), fl = $('i-rev-flags');
+    fl.replaceChildren();
+    const hide = t => { msg.textContent = t; out.hidden = kv.hidden = true; };
+    const rate = num($('i-rev').value);
+    const du = $('i-dunit').value, pu = parseDoseUnit(du), au = $('i-aunit').value;
+    const fam = AMT[pu.amt].fam;
+    const amt = num($('i-amt').value), vol = num($('i-vol').value), wt = num($('i-wt').value);
+    const miss = [];
+    if (!amt) miss.push('drug amount');
+    if (!vol) miss.push('total volume');
+    if (pu.kg && !wt) miss.push('weight (the unit is per kg)');
+    if (rate == null) miss.push('pump rate');
+    if (miss.length) { hide('Still needed: ' + miss.join(', ') + '.'); return; }
+    if (fam !== AMT[au].fam) { hide('The dose unit and the drug amount unit do not match.'); return; }
+    const d = doseFromRate(rate, du, amt, au, vol, pu.kg ? wt : 1);
+    if (!Number.isFinite(d) || (rate > 0 && d <= 0)) { hide('Result is outside the supported numeric range. Check the inputs.'); return; }
+    msg.textContent = fmtN(rate) + ' ml/h of ' + fmtN(amt) + ' ' + au + ' in ' + fmtN(vol) + ' ml' + (wt ? ' · ' + fmtN(wt) + ' kg' : '');
+    out.hidden = kv.hidden = false;
+    $('i-rev-big').replaceChildren(document.createTextNode(fmtN(d)), el('small', '', du));
+    const ordered = num($('i-dose').value);
+    let cmp = '';
+    if (ordered) {
+      const pct = (d - ordered) / ordered * 100;
+      if (Math.abs(pct) < 0.5) cmp = 'Matches the order (' + fmtN(ordered) + ' ' + du + ')';
+      else {
+        cmp = (pct > 0 ? 'Higher' : 'Lower') + ' than the order by ' + fmtN(Math.abs(pct)) + '% (order ' + fmtN(ordered) + ' ' + du + ')';
+        if (Math.abs(pct) >= 10) fl.append(el('p', 'flag bad-flag', 'The pump dose is ' + fmtN(Math.abs(pct)) + '% ' + (pct > 0 ? 'higher' : 'lower') + ' than the order. Check the pump rate, the dilution and the order.'));
+      }
+    }
+    $('i-rev-cmp').textContent = cmp;
+    kv.replaceChildren();
+    kv.append(el('dt', '', 'Same dose as'), el('dd', '', ''));
+    EQUIV[fam].filter(u => u !== du && (wt || !parseDoseUnit(u).kg)).forEach(u => {
+      const v = doseFromRate(rate, u, amt, au, vol, parseDoseUnit(u).kg ? wt : 1);
+      kv.append(el('dt', '', ''), el('dd', '', fmtN(v) + ' ' + u));
+    });
+    kv.append(el('dt', '', 'Concentration'), el('dd', '', showAmt(amt * AMT[au].f / vol, fam, '/ml')));
+  }
+  $('tab-infusion').addEventListener('input', e => { if (e.target.id === 'i-rev') renderRev(); else renderInf(); });
+  $('tab-infusion').addEventListener('change', renderInf);
+  $('i-clear').addEventListener('click', () => { ['i-dose', 'i-amt', 'i-vol', 'i-wt', 'i-rev'].forEach(id => { $(id).value = ''; }); renderInf(); });
+  renderInf();
+
+  /* IV fluid */
+  const checked = name => document.querySelector('input[name="' + name + '"]:checked').value;
+  const bigNum = (id, v, unit) => $(id).replaceChildren(document.createTextNode(v), el('small', '', unit));
+  function renderFluid() {
+    const vol = num($('f-vol').value), h = num($('f-h').value || '0'), m = num($('f-m').value || '0');
+    const mins = h * 60 + m, df = Number(checked('fdf'));
+    const out = $('f-out'), kv = $('f-kv'), calc = $('f-calc'), fl = $('f-flags');
+    fl.replaceChildren();
+    const miss = [];
+    if (!vol) miss.push('volume');
+    if (!mins || !Number.isInteger(h) || !Number.isInteger(m) || m >= 60) miss.push('valid whole hours and minutes (0–59)');
+    if (miss.length) { $('f-msg').textContent = 'Still needed: ' + miss.join(', ') + '.'; out.hidden = kv.hidden = calc.hidden = true; return; }
+    const r = fluidRate(vol, mins, df);
+    if (![mins, r.rate, r.drops].every(v => Number.isFinite(v) && v > 0)) { $('f-msg').textContent = 'Result is outside the supported numeric range.'; out.hidden = kv.hidden = calc.hidden = true; return; }
+    $('f-msg').textContent = fmtN(vol) + ' ml over ' + (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '');
+    out.hidden = kv.hidden = calc.hidden = false;
+    bigNum('f-rate', fmtN(r.rate), 'ml/h');
+    bigNum('f-drops', String(Math.round(r.drops)), 'drops/min');
+    $('f-drops-note').textContent = r.drops > 0 ? 'About 1 drop every ' + fmtN(60 / r.drops) + ' seconds · ' + df + ' drops/ml set' : '';
+    kv.replaceChildren();
+    const st = parseTime($('f-start').value);
+    if (st) {
+      const end = st.h * 60 + st.m + mins, dd = Math.floor(end / 1440), em = end % 1440;
+      kv.append(el('dt', '', 'Finishes at'), el('dd', '', pad(Math.floor(em / 60)) + ':' + pad(Math.round(em % 60)) + (dd ? ' (+' + dd + ' day' + (dd > 1 ? 's' : '') + ')' : '')));
+    }
+    kv.append(el('dt', '', 'Each hour'), el('dd', '', fmtN(r.rate) + ' ml'));
+    calc.textContent = 'ml/h = ' + fmtN(vol) + ' ml ÷ ' + fmtN(mins / 60) + ' h = ' + fmtN(r.rate) + ' ml/h · drops/min = ' + fmtN(r.rate) + ' × ' + df + ' ÷ 60 = ' + fmtN(r.drops);
+    if (r.rate > 500) fl.append(el('p', 'flag bad-flag', 'Over 500 ml/h. Check the volume and the time.'));
+    if (r.drops > 100) fl.append(el('p', 'flag', 'Over 100 drops/min is too fast to count. Use a pump.'));
+    else if (r.drops < 5) fl.append(el('p', 'flag', 'A very slow drip is hard to keep accurate. A pump is better.'));
+  }
+  $('tab-fluid').addEventListener('input', renderFluid);
+  $('tab-fluid').addEventListener('change', renderFluid);
+  $('f-start').addEventListener('blur', () => { const t = parseTime($('f-start').value); if (t) $('f-start').value = pad(t.h) + ':' + pad(t.m); renderFluid(); });
+  $('f-clear').addEventListener('click', () => { ['f-vol', 'f-h', 'f-m', 'f-start'].forEach(id => { $(id).value = ''; }); renderFluid(); });
+  renderFluid();
+
+  /* Simple dose */
+  ['mg', 'mcg', 'g', 'units', 'mmol', 'mEq'].forEach(u => { $('d-unit').append(new Option(u, u)); $('d-sunit').append(new Option(u, u)); });
+  function renderDose() {
+    const form = checked('dform');
+    $('d-per-f').hidden = form !== 'liquid';
+    $('d-tab-f').hidden = form === 'liquid';
+    const ord = num($('d-ord').value), str = num($('d-str').value), per = form === 'liquid' ? num($('d-per').value) : 1;
+    const ou = $('d-unit').value, su = $('d-sunit').value;
+    const out = $('d-out'), calc = $('d-calc'), fl = $('d-flags');
+    fl.replaceChildren();
+    const hide = t => { $('d-msg').textContent = t; out.hidden = calc.hidden = true; };
+    const miss = [];
+    if (!ord) miss.push('ordered dose');
+    if (!str) miss.push('strength');
+    if (!per) miss.push('volume (ml)');
+    if (miss.length) { hide('Still needed: ' + miss.join(', ') + '.'); return; }
+    const conv = convertUnit(ord, ou, su);
+    if (conv == null) { hide('The order is in ' + ou + ' but the stock is in ' + su + '. These cannot be converted. Check the units.'); return; }
+    const v = conv / str * per;
+    if (!Number.isFinite(v) || v <= 0) { hide('Result is outside the supported numeric range. Check the inputs.'); return; }
+    $('d-msg').textContent = 'Order ' + fmtN(ord) + ' ' + ou + ' · stock ' + fmtN(str) + ' ' + su + (form === 'liquid' ? ' in ' + fmtN(per) + ' ml' : ' per tablet');
+    out.hidden = calc.hidden = false;
+    const ordTxt = fmtN(ord) + ' ' + ou + (ou !== su ? ' (= ' + fmtN(conv) + ' ' + su + ')' : '');
+    if (form === 'liquid') {
+      bigNum('d-big', fmtN(v), 'ml');
+      calc.textContent = 'ml = ' + ordTxt + ' ÷ ' + fmtN(str) + ' ' + su + ' × ' + fmtN(per) + ' ml = ' + fmtN(v) + ' ml';
+      if (v < 0.1) fl.append(el('p', 'flag', 'Very small volume. Use a 1 ml syringe, or check whether the drug should be diluted.'));
+    } else {
+      bigNum('d-big', fmtN(v), v <= 1 + 1e-9 ? 'tablet' : 'tablets');
+      calc.textContent = 'tablets = ' + ordTxt + ' ÷ ' + fmtN(str) + ' ' + su + ' = ' + fmtN(v);
+      if (Math.abs(v * 2 - Math.round(v * 2)) > 1e-6) fl.append(el('p', 'flag bad-flag', 'This is not a whole or half tablet. Check the order and the strength, or ask the pharmacy for another form.'));
+      else if (Math.abs(v - Math.round(v)) > 1e-6) fl.append(el('p', 'flag', 'Half a tablet. Check that the tablet is scored and may be split.'));
+      if (v > 4) fl.append(el('p', 'flag bad-flag', 'More than 4 tablets for one dose. Check the order and the strength.'));
+    }
+  }
+  $('tab-dose').addEventListener('input', renderDose);
+  $('tab-dose').addEventListener('change', renderDose);
+  $('d-clear').addEventListener('click', () => { ['d-ord', 'd-str', 'd-per'].forEach(id => { $(id).value = ''; }); renderDose(); });
+  renderDose();
+
+  /* Paediatric mg/kg */
+  function renderPaed() {
+    const u = $('p-unit').value;
+    document.querySelectorAll('.p-u').forEach(s => { s.textContent = u; });
+    const wt = num($('p-wt').value), dose = num($('p-dose').value), basis = checked('pbasis'), freq = Number($('p-freq').value);
+    const maxd = num($('p-maxd').value), maxday = num($('p-maxday').value), camt = num($('p-camt').value), cvol = num($('p-cvol').value);
+    const out = $('p-out'), kv = $('p-kv'), calc = $('p-calc'), fl = $('p-flags');
+    fl.replaceChildren();
+    const miss = [];
+    if (!wt) miss.push('weight');
+    if (!dose) miss.push('dose');
+    if (miss.length) { $('p-msg').textContent = 'Still needed: ' + miss.join(', ') + '.'; out.hidden = kv.hidden = calc.hidden = true; return; }
+    if (['p-maxd', 'p-maxday', 'p-camt', 'p-cvol'].some(id => $(id).value.trim() && !num($(id).value))) {
+      $('p-msg').textContent = 'Check the entered maximum dose and stock strength. Use positive numbers.';
+      out.hidden = kv.hidden = calc.hidden = true;
+      return;
+    }
+    const r = paedDose(wt, dose, basis, freq);
+    const ml = camt && cvol ? r.perDose * cvol / camt : null;
+    const unsafe = [r.perDose, r.perDay, ml ?? 1].some(v => !Number.isFinite(v) || v <= 0);
+    if (unsafe || (maxd && r.perDose > maxd) || (maxday && r.perDay > maxday)) {
+      $('p-msg').textContent = unsafe ? 'Result is outside the supported numeric range.' : 'Calculated dose exceeds an entered maximum. Verify the order and formulary.';
+      out.hidden = kv.hidden = calc.hidden = true;
+      return;
+    }
+    $('p-msg').textContent = fmtN(dose) + ' ' + u + '/kg ' + (basis === 'day' ? 'per day, divided into ' + freq + ' doses' : 'per dose, ' + freq + ' times a day') + ' · ' + fmtN(wt) + ' kg';
+    out.hidden = kv.hidden = calc.hidden = false;
+    bigNum('p-big', fmtN(r.perDose), u);
+    $('p-big-ml').textContent = ml != null ? 'Calculated volume: ' + fmtN(ml) + ' ml (' + fmtN(camt) + ' ' + u + ' in ' + fmtN(cvol) + ' ml)' : 'Add the stock strength to see ml';
+    kv.replaceChildren();
+    kv.append(el('dt', '', 'Per day'), el('dd', '', fmtN(r.perDay) + ' ' + u + ' (' + freq + ' dose' + (freq > 1 ? 's' : '') + ')'));
+    kv.append(el('dt', '', basis === 'day' ? 'Per kg per dose' : 'Per kg per day'),
+              el('dd', '', basis === 'day' ? fmtN(dose / freq) + ' ' + u + '/kg' : fmtN(dose * freq) + ' ' + u + '/kg'));
+    if (camt && cvol) kv.append(el('dt', '', 'Stock'), el('dd', '', fmtN(camt / cvol) + ' ' + u + '/ml'));
+    calc.textContent = (basis === 'day'
+      ? fmtN(dose) + ' ' + u + '/kg/day × ' + fmtN(wt) + ' kg = ' + fmtN(r.perDay) + ' ' + u + '/day ÷ ' + freq + ' = ' + fmtN(r.perDose) + ' ' + u + ' per dose'
+      : fmtN(dose) + ' ' + u + '/kg × ' + fmtN(wt) + ' kg = ' + fmtN(r.perDose) + ' ' + u + ' per dose') +
+      (ml != null ? ' · ml = ' + fmtN(r.perDose) + ' ÷ ' + fmtN(camt) + ' × ' + fmtN(cvol) + ' = ' + fmtN(ml) + ' ml' : '');
+    if (wt < 0.4 || wt > 150) fl.append(el('p', 'flag bad-flag', 'The weight is outside 0.4 to 150 kg. Check that it was entered in kg.'));
+    else if (wt >= 40) fl.append(el('p', 'flag', 'Weight 40 kg or more: the adult dose and maximums may apply. Check the max dose.'));
+  }
+  $('tab-paed').addEventListener('input', renderPaed);
+  $('tab-paed').addEventListener('change', renderPaed);
+  $('p-clear').addEventListener('click', () => { ['p-wt', 'p-dose', 'p-maxd', 'p-maxday', 'p-camt', 'p-cvol'].forEach(id => { $(id).value = ''; }); renderPaed(); });
+  renderPaed();
+
+  /* Expiry after opening */
+  let xCopy = '';
+  function xNow() {
+    const n = new Date();
+    $('x-dd').value = n.getDate();
+    $('x-dm').value = n.getMonth() + 1;
+    $('x-dy').value = n.getFullYear();
+    $('x-time').value = pad(n.getHours()) + ':' + pad(n.getMinutes());
+  }
+  function renderExp() {
+    const dv = readDate('x-'), t = parseTime($('x-time').value);
+    const dRaw = $('x-days').value.trim(), days = /^\d{1,3}$/.test(dRaw) ? Number(dRaw) : null;
+    const out = $('x-out'), lab = $('x-label'), cp = $('x-copy');
+    const miss = [];
+    if (!dv) miss.push('a valid opening date (day, month and year)');
+    if (!t) miss.push('opening time (HH:MM)');
+    if (!days) miss.push('number of days');
+    if (miss.length) { $('x-msg').textContent = 'Still needed: ' + miss.join(', ') + '.'; out.hidden = lab.hidden = cp.hidden = true; xCopy = ''; return; }
+    const p = dv.split('-').map(Number);
+    const opened = new Date(p[0], p[1] - 1, p[2], t.h, t.m);
+    const exp = new Date(p[0], p[1] - 1, p[2] + days, t.h, t.m);
+    $('x-msg').textContent = 'Opened ' + fmtDate(opened) + ' ' + fmtTime(opened) + ' · use within ' + days + ' day' + (days > 1 ? 's' : '');
+    $('x-big').textContent = fmtDate(exp) + ' · ' + fmtTime(exp);
+    const ms = exp - new Date();
+    const box = $('x-box');
+    if (ms <= 0) { $('x-left').textContent = 'EXPIRED. Do not use. Discard it.'; box.style.borderColor = 'var(--bad)'; }
+    else {
+      const h = Math.floor(ms / 3600000), dLeft = Math.floor(h / 24);
+      $('x-left').textContent = (dLeft ? dLeft + ' day' + (dLeft > 1 ? 's' : '') + ' ' : '') + (h % 24) + ' h left from now';
+      box.style.borderColor = '';
+    }
+    xCopy = 'Opened: ' + fmtDate(opened) + ' ' + fmtTime(opened) + '\nExpires: ' + fmtDate(exp) + ' ' + fmtTime(exp) + ' (' + days + ' days)';
+    lab.textContent = 'Label: ' + xCopy.replace('\n', ' · ');
+    out.hidden = lab.hidden = cp.hidden = false;
+  }
+  $('tab-exp').addEventListener('input', e => {
+    if (e.target.id === 'x-time') { const v = $('x-time'), dg = v.value.replace(/\D/g, ''); if (/^\d{4}$/.test(v.value)) v.value = dg.slice(0, 2) + ':' + dg.slice(2); }
+    renderExp();
+  });
+  $('tab-exp').addEventListener('change', renderExp);
+  $('x-time').addEventListener('blur', () => { const t = parseTime($('x-time').value); if (t) $('x-time').value = pad(t.h) + ':' + pad(t.m); renderExp(); });
+  $('x-now').addEventListener('click', () => { xNow(); renderExp(); });
+  document.querySelectorAll('[data-xdays]').forEach(b => b.addEventListener('click', () => { $('x-days').value = b.dataset.xdays; renderExp(); }));
+  $('x-copy').addEventListener('click', () => {
+    const b = $('x-copy');
+    const done = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy label text'; }, 1800); };
+    try { navigator.clipboard.writeText(xCopy).then(() => done('Copied'), () => done('Copy not available')); } catch (e) { done('Copy not available'); }
+  });
+  xNow();
+  renderExp();
+  $('tm').addEventListener('input', () => {
+    const el = $('tm');
+    const digits = el.value.replace(/\D/g, '');
+    if (/^\d{4}$/.test(el.value)) el.value = digits.slice(0, 2) + ':' + digits.slice(2);
+    el.dataset.touched = '0';
+    render();
+  });
+  $('tm').addEventListener('blur', () => {
+    const el = $('tm'); const t = parseTime(el.value);
+    if (t) el.value = pad(t.h) + ':' + pad(t.m);
+    el.dataset.touched = '1';
+    render();
+  });
+  $('now').addEventListener('click', () => { setNow(); render(); });
+  $('copy').addEventListener('click', () => {
+    const b = $('copy');
+    const done = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy schedule'; }, 1800); };
+    try {
+      navigator.clipboard.writeText(lastCopy).then(() => done('Copied'), () => done('Copy not available'));
+    } catch (e) { done('Copy not available'); }
+  });
+
+  setNow();
+  render();
+}
+</script>
+
+</body></html>
