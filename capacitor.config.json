@@ -1,12 +1,6 @@
 {
-  "appId": "com.horas.medcalc",
-  "appName": "Horas",
+  "appId": "com.elshaaer.medix",
+  "appName": "Medix",
   "webDir": "www",
-  "backgroundColor": "#f3efe5",
-  "android": {
-    "allowMixedContent": false
-  },
-  "ios": {
-    "contentInset": "never"
-  }
+  "backgroundColor": "#f3efe5"
 }
